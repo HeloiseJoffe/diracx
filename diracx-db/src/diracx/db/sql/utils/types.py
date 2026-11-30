@@ -28,6 +28,8 @@ str255 = Annotated[str, 255]
 str512 = Annotated[str, 512]
 str1024 = Annotated[str, 1024]
 
+int_unsigned = Annotated[int, "unsigned"]
+
 
 def enum_column(name, enum_type, **kwargs):
     """Create a non-native SQLAlchemy enum column.

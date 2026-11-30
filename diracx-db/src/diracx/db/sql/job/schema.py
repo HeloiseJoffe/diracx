@@ -12,12 +12,13 @@ from sqlalchemy import (
     String,
     Text,
 )
+from sqlalchemy.dialects.mysql import INTEGER as MYSQL_INTEGER
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from typing_extensions import Annotated
 
 from diracx.db.sql.utils.types import SmarterDateTime
 
-from ..utils import EnumBackedBool, str32, str64, str128, str255
+from ..utils import EnumBackedBool, int_unsigned, str32, str64, str128, str255
 
 str100 = Annotated[str, 100]
 
@@ -35,6 +36,7 @@ class JobDBBase(DeclarativeBase):
         str100: String(100),
         str128: String(128),
         str255: String(255),
+        int_unsigned: MYSQL_INTEGER(unsigned=True),
     }
 
 
@@ -123,19 +125,30 @@ class Jobs(JobDBBase):
 
     __tablename__ = "Jobs"
 
-    job_id: Mapped[int] = mapped_column(
+    job_id: Mapped[int_unsigned] = mapped_column(
         "JobID",
         ForeignKey("JobJDLs.JobID", ondelete="CASCADE"),
         primary_key=True,
         default=0,
+        server_default="0",
     )
-    job_type: Mapped[str32] = mapped_column("JobType", default="user")
-    job_group: Mapped[str32] = mapped_column("JobGroup", default="00000000")
-    site: Mapped[str100] = mapped_column("Site", default="ANY")
-    job_name: Mapped[str128] = mapped_column("JobName", default="Unknown")
-    owner: Mapped[str64] = mapped_column("Owner", default="Unknown")
-    owner_group: Mapped[str128] = mapped_column("OwnerGroup", default="Unknown")
-    vo: Mapped[str32] = mapped_column("VO")
+    job_type: Mapped[str32] = mapped_column(
+        "JobType", default="user", server_default="user"
+    )
+    job_group: Mapped[str32] = mapped_column(
+        "JobGroup", default="00000000", server_default="00000000"
+    )
+    site: Mapped[str100] = mapped_column("Site", default="ANY", server_default="ANY")
+    job_name: Mapped[str128] = mapped_column(
+        "JobName", default="Unknown", server_default="Unknown"
+    )
+    owner: Mapped[str64] = mapped_column(
+        "Owner", default="Unknown", server_default="Unknown"
+    )
+    owner_group: Mapped[str128] = mapped_column(
+        "OwnerGroup", default="Unknown", server_default="Unknown"
+    )
+    vo: Mapped[str32] = mapped_column("VO", default="Unknown", server_default="Unknown")
     submission_time: Mapped[Optional[datetime]] = mapped_column(
         "SubmissionTime",
         SmarterDateTime(),
@@ -160,18 +173,26 @@ class Jobs(JobDBBase):
         "EndExecTime",
         SmarterDateTime(),
     )
-    status: Mapped[str32] = mapped_column("Status", default="Received")
-    minor_status: Mapped[str128] = mapped_column("MinorStatus", default="Unknown")
-    application_status: Mapped[str255] = mapped_column(
-        "ApplicationStatus", default="Unknown"
+    status: Mapped[str32] = mapped_column(
+        "Status", default="Received", server_default="Received"
     )
-    user_priority: Mapped[int] = mapped_column("UserPriority", default=0)
-    reschedule_counter: Mapped[int] = mapped_column("RescheduleCounter", default=0)
+    minor_status: Mapped[str128] = mapped_column(
+        "MinorStatus", default="Unknown", server_default="Unknown"
+    )
+    application_status: Mapped[str255] = mapped_column(
+        "ApplicationStatus", default="Unknown", server_default="Unknown"
+    )
+    user_priority: Mapped[int] = mapped_column(
+        "UserPriority", default=0, server_default="0"
+    )
+    reschedule_counter: Mapped[int] = mapped_column(
+        "RescheduleCounter", default=0, server_default="0"
+    )
     verified_flag: Mapped[bool] = mapped_column(
-        "VerifiedFlag", EnumBackedBool(), default=False
+        "VerifiedFlag", EnumBackedBool(), default=False, server_default="False"
     )
     accounted_flag: Mapped[bool | str] = mapped_column(
-        "AccountedFlag", AccountedFlagEnum(), default=False
+        "AccountedFlag", AccountedFlagEnum(), default=False, server_default="False"
     )
 
     __table_args__ = (
@@ -199,7 +220,9 @@ class JobJDLs(JobDBBase):
     """
 
     __tablename__ = "JobJDLs"
-    job_id: Mapped[int] = mapped_column("JobID", autoincrement=True, primary_key=True)
+    job_id: Mapped[int_unsigned] = mapped_column(
+        "JobID", autoincrement=True, primary_key=True
+    )
     jdl: Mapped[str] = mapped_column("JDL", Text)
     job_requirements: Mapped[str] = mapped_column("JobRequirements", Text)
     original_jdl: Mapped[str] = mapped_column("OriginalJDL", Text)
@@ -215,11 +238,15 @@ class InputData(JobDBBase):
     """
 
     __tablename__ = "InputData"
-    job_id: Mapped[int] = mapped_column(
+    job_id: Mapped[int_unsigned] = mapped_column(
         "JobID", ForeignKey("Jobs.JobID", ondelete="CASCADE"), primary_key=True
     )
-    lfn: Mapped[str255] = mapped_column("LFN", default="", primary_key=True)
-    status: Mapped[str32] = mapped_column("Status", default="AprioriGood")
+    lfn: Mapped[str255] = mapped_column(
+        "LFN", default="", server_default="", primary_key=True
+    )
+    status: Mapped[str32] = mapped_column(
+        "Status", default="AprioriGood", server_default="AprioriGood"
+    )
 
 
 class JobParameters(JobDBBase):
@@ -232,7 +259,7 @@ class JobParameters(JobDBBase):
     """
 
     __tablename__ = "JobParameters"
-    job_id: Mapped[int] = mapped_column(
+    job_id: Mapped[int_unsigned] = mapped_column(
         "JobID", ForeignKey("Jobs.JobID", ondelete="CASCADE"), primary_key=True
     )
     name: Mapped[str100] = mapped_column("Name", primary_key=True)
@@ -249,7 +276,7 @@ class OptimizerParameters(JobDBBase):
     """
 
     __tablename__ = "OptimizerParameters"
-    job_id: Mapped[int] = mapped_column(
+    job_id: Mapped[int_unsigned] = mapped_column(
         "JobID", ForeignKey("Jobs.JobID", ondelete="CASCADE"), primary_key=True
     )
     name: Mapped[str100] = mapped_column("Name", primary_key=True)
@@ -267,12 +294,12 @@ class AtticJobParameters(JobDBBase):
     """
 
     __tablename__ = "AtticJobParameters"
-    job_id: Mapped[int] = mapped_column(
+    job_id: Mapped[int_unsigned] = mapped_column(
         "JobID", ForeignKey("Jobs.JobID", ondelete="CASCADE"), primary_key=True
     )
     name: Mapped[str100] = mapped_column("Name", primary_key=True)
     value: Mapped[str] = mapped_column("Value", Text)
-    reschedule_cycle: Mapped[int] = mapped_column("RescheduleCycle")
+    reschedule_cycle: Mapped[int_unsigned] = mapped_column("RescheduleCycle")
 
 
 class HeartBeatLoggingInfo(JobDBBase):
@@ -286,7 +313,7 @@ class HeartBeatLoggingInfo(JobDBBase):
     """
 
     __tablename__ = "HeartBeatLoggingInfo"
-    job_id: Mapped[int] = mapped_column(
+    job_id: Mapped[int_unsigned] = mapped_column(
         "JobID", ForeignKey("Jobs.JobID", ondelete="CASCADE"), primary_key=True
     )
     name: Mapped[str100] = mapped_column("Name", primary_key=True)
@@ -311,12 +338,14 @@ class JobCommands(JobDBBase):
     """
 
     __tablename__ = "JobCommands"
-    job_id: Mapped[int] = mapped_column(
+    job_id: Mapped[int_unsigned] = mapped_column(
         "JobID", ForeignKey("Jobs.JobID", ondelete="CASCADE"), primary_key=True
     )
     command: Mapped[str100] = mapped_column("Command")
     arguments: Mapped[str100] = mapped_column("Arguments")
-    status: Mapped[str64] = mapped_column("Status", default="Received")
+    status: Mapped[str64] = mapped_column(
+        "Status", default="Received", server_default="Received"
+    )
     reception_time: Mapped[datetime] = mapped_column(
         "ReceptionTime",
         SmarterDateTime(),
